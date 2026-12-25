@@ -203,35 +203,48 @@ class FlxTrail extends #if (flixel < version("5.7.0")) FlxSpriteGroup #else FlxS
 		for (i in 0..._recentPositions.length)
 		{
 			final trailSprite = members[i];
-			trailSprite.x = _recentPositions[i].x;
-			trailSprite.y = _recentPositions[i].y;
+			final pos = _recentPositions[i];
+			if (trailSprite.x != pos.x)
+				trailSprite.x = pos.x;
+			if (trailSprite.y != pos.y)
+				trailSprite.y = pos.y;
 			
 			// And the angle...
 			if (rotationsEnabled)
 			{
-				trailSprite.angle = _recentAngles[i];
-				trailSprite.origin.x = _spriteOrigin.x;
-				trailSprite.origin.y = _spriteOrigin.y;
+				if (trailSprite.angle != _recentAngles[i])
+					trailSprite.angle = _recentAngles[i];
+				if (trailSprite.origin.x != _spriteOrigin.x)
+					trailSprite.origin.x = _spriteOrigin.x;
+				if (trailSprite.origin.y != _spriteOrigin.y)
+					trailSprite.origin.y = _spriteOrigin.y;
 			}
 			
 			// the scale...
 			if (scalesEnabled)
 			{
-				trailSprite.scale.copyFrom(_recentScales[i]);
+				final scale = _recentScales[i];
+				if (trailSprite.scale.x != scale.x || trailSprite.scale.y != scale.y)
+					trailSprite.scale.copyFrom(scale);
 			}
 			
 			// and frame...
 			if (framesEnabled && _graphic == null)
 			{
-				trailSprite.animation.frameIndex = _recentFrames[i];
-				trailSprite.flipX = _recentFlipX[i];
-				trailSprite.flipY = _recentFlipY[i];
+				if (trailSprite.animation.frameIndex != _recentFrames[i])
+					trailSprite.animation.frameIndex = _recentFrames[i];
+				if (trailSprite.flipX != _recentFlipX[i])
+					trailSprite.flipX = _recentFlipX[i];
+				if (trailSprite.flipY != _recentFlipY[i])
+					trailSprite.flipY = _recentFlipY[i];
 				
-				trailSprite.animation.curAnim = _recentAnimations[i];
+				if (trailSprite.animation.curAnim != _recentAnimations[i])
+					trailSprite.animation.curAnim = _recentAnimations[i];
 			}
 			
 			// Is the trailsprite even visible?
-			trailSprite.exists = true;
+			if (!trailSprite.exists)
+				trailSprite.exists = true;
 		}
 	}
 	
