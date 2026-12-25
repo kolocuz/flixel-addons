@@ -68,7 +68,11 @@ class FlxRuntimeShader extends FlxGraphicsShader
 			return;
 		}
 
-		shaderParameter.value = [value];
+		final valueArray = shaderParameter.value;
+		if (valueArray != null && valueArray.length == 1)
+			valueArray[0] = value;
+		else
+			shaderParameter.value = [value];
 	}
 
 	/**
@@ -142,7 +146,11 @@ class FlxRuntimeShader extends FlxGraphicsShader
 			return;
 		}
 
-		shaderParameter.value = [value];
+		final valueArray = shaderParameter.value;
+		if (valueArray != null && valueArray.length == 1)
+			valueArray[0] = value;
+		else
+			shaderParameter.value = [value];
 	}
 
 	/**
@@ -216,7 +224,11 @@ class FlxRuntimeShader extends FlxGraphicsShader
 			return;
 		}
 
-		shaderParameter.value = [value];
+		final valueArray = shaderParameter.value;
+		if (valueArray != null && valueArray.length == 1)
+			valueArray[0] = value;
+		else
+			shaderParameter.value = [value];
 	}
 
 	/**

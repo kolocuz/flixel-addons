@@ -50,6 +50,7 @@ class FlxBackdrop extends FlxSprite
 	public var blitMode:BackdropBlitMode = AUTO;
 	
 	var _blitOffset:FlxPoint = FlxPoint.get();
+	var _tileSize:FlxPoint = FlxPoint.get();
 	var _blitGraphic:FlxGraphic = null;
 	var _tileMatrix:FlxMatrix = new FlxMatrix();
 	var _prevDrawParams:BackdropDrawParams =
@@ -62,7 +63,9 @@ class FlxBackdrop extends FlxSprite
 		spacingX:0.0,
 		spacingY:0.0,
 		repeatAxes:XY,
-		angle:0.0
+		angle:0.0,
+		viewWidth:-1.0,
+		viewHeight:-1.0
 	};
 	
 	/**
@@ -85,6 +88,7 @@ class FlxBackdrop extends FlxSprite
 	{
 		spacing = FlxDestroyUtil.put(spacing);
 		_blitOffset = FlxDestroyUtil.put(_blitOffset);
+		_tileSize = FlxDestroyUtil.put(_tileSize);
 		_blitGraphic = FlxDestroyUtil.destroy(_blitGraphic);
 		_tileMatrix = null;
 		
@@ -202,7 +206,7 @@ class FlxBackdrop extends FlxSprite
 		final frame = drawBlit ? _blitGraphic.imageFrame.frame : _frame;
 		
 		// The distance between repeated sprites, in screen space
-		final tileSize = FlxPoint.get(frame.frame.width, frame.frame.height);
+		final tileSize = _tileSize.set(frame.frame.width, frame.frame.height);
 		if (drawDirect)
 			tileSize.add(spacing.x, spacing.y);
 		
@@ -259,7 +263,6 @@ class FlxBackdrop extends FlxSprite
 			}
 		}
 		
-		tileSize.put();
 		camera.buffer.unlock();
 	}
 
@@ -279,7 +282,7 @@ class FlxBackdrop extends FlxSprite
 		_matrix.translate(-origin.x, -origin.y);
 		
 		// The distance between repeated sprites, in screen space
-		final tileSize = FlxPoint.get(frame.frame.width, frame.frame.height);
+		final tileSize = _tileSize.set(frame.frame.width, frame.frame.height);
 		
 		if (drawDirect)
 		{
@@ -370,7 +373,6 @@ class FlxBackdrop extends FlxSprite
 			}
 		}
 		
-		tileSize.put();
 		if (FlxG.renderBlit)
 			camera.buffer.unlock();
 	}
@@ -408,6 +410,9 @@ class FlxBackdrop extends FlxSprite
 	
 	function regenGraphic(camera:FlxCamera)
 	{
+		if (matchPrevBaseParams(camera))
+			return;
+		
 		// The distance between repeated sprites, in screen space
 		var tileSize = FlxPoint.get(
 			(frameWidth  + spacing.x) * scale.x,
@@ -445,7 +450,7 @@ class FlxBackdrop extends FlxSprite
 			tileSize.put();
 			return;
 		}
-		setDrawParams(tilesX, tilesY);
+		setDrawParams(tilesX, tilesY, camera);
 		
 		_blitOffset.set(0, 0);
 		var graphicSizeX = Math.ceil(tilesX * tileSize.x);
@@ -514,6 +519,19 @@ class FlxBackdrop extends FlxSprite
 		tileSize.put();
 	}
 	
+	inline function matchPrevBaseParams(camera:FlxCamera)
+	{
+		return _prevDrawParams.graphicKey == graphic.key
+			&& _prevDrawParams.scaleX     == scale.x
+			&& _prevDrawParams.scaleY     == scale.y
+			&& _prevDrawParams.spacingX   == spacing.x
+			&& _prevDrawParams.spacingY   == spacing.y
+			&& _prevDrawParams.repeatAxes == repeatAxes
+			&& _prevDrawParams.angle      == angle
+			&& _prevDrawParams.viewWidth  == camera.viewWidth
+			&& _prevDrawParams.viewHeight == camera.viewHeight;
+	}
+	
 	inline function matchPrevDrawParams(tilesX:Int, tilesY:Int)
 	{
 		return _prevDrawParams.graphicKey == graphic.key
@@ -527,7 +545,7 @@ class FlxBackdrop extends FlxSprite
 			&& _prevDrawParams.angle      == angle;
 	}
 	
-	inline function setDrawParams(tilesX:Int, tilesY:Int)
+	inline function setDrawParams(tilesX:Int, tilesY:Int, camera:FlxCamera)
 	{
 		_prevDrawParams.graphicKey = graphic.key;
 		_prevDrawParams.tilesX     = tilesX;
@@ -538,6 +556,8 @@ class FlxBackdrop extends FlxSprite
 		_prevDrawParams.spacingY   = spacing.y;
 		_prevDrawParams.repeatAxes = repeatAxes;
 		_prevDrawParams.angle      = angle;
+		_prevDrawParams.viewWidth  = camera.viewWidth;
+		_prevDrawParams.viewHeight = camera.viewHeight;
 	}
 }
 
@@ -575,5 +595,7 @@ typedef BackdropDrawParams = {
 	spacingX:Float,
 	spacingY:Float,
 	repeatAxes:FlxAxes,
-	angle:Float
+	angle:Float,
+	viewWidth:Float,
+	viewHeight:Float
 };
