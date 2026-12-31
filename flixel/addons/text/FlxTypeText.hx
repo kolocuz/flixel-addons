@@ -262,12 +262,12 @@ class FlxTypeText extends FlxText
 			if (last <= 0)
 				break;
 
-			text = prefix + _finalText;
+			textField.text = prefix + _finalText;
 			n0 = textField.numLines;
 
 			var nextText = _finalText.substr(0, last) + "\n" + _finalText.substr(last + 1, _finalText.length);
 
-			text = prefix + nextText;
+			textField.text = prefix + nextText;
 			n1 = textField.numLines;
 
 			if (n0 == n1)
@@ -463,10 +463,10 @@ class FlxTypeText extends FlxText
 				}
 				else
 				{
-					_timer %= delay;
+					_timer %= (_erasing ? eraseDelay : delay);
 				}
 
-				if (sounds != null && !useDefaultSound)
+				if (sounds != null && sounds.length > 0 && !useDefaultSound)
 				{
 					if (!finishSounds)
 					{
@@ -511,18 +511,18 @@ class FlxTypeText extends FlxText
 		if (helperString != text)
 		{
 			text = helperString;
+		}
 
-			// If we're done typing, call the onComplete() function
-			if (_length >= _finalText.length && _typing && !_waiting && !_erasing)
-			{
-				onComplete();
-			}
+		// If we're done typing, call the onComplete() function
+		if (_length >= _finalText.length && _typing && !_waiting && !_erasing)
+		{
+			onComplete();
+		}
 
-			// If we're done erasing, call the onErased() function
-			if (_length == 0 && _erasing && !_typing && !_waiting)
-			{
-				onErased();
-			}
+		// If we're done erasing, call the onErased() function
+		if (_length == 0 && _erasing && !_typing && !_waiting)
+		{
+			onErased();
 		}
 
 		super.update(elapsed);

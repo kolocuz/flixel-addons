@@ -299,6 +299,12 @@ class FlxNapeSprite extends FlxSprite
 	 */
 	override public function setPosition(X:Float = 0, Y:Float = 0):Void
 	{
+		if (body == null)
+		{
+			super.setPosition(X, Y);
+			return;
+		}
+
 		body.position.x = X;
 		body.position.y = Y;
 

@@ -188,9 +188,10 @@ class FlxScrollingText extends FlxBasic
 	 */
 	public static function clear():Void
 	{
-		for (obj in members)
+		var sprites = [for (key in members.keys()) key];
+		for (sprite in sprites)
 		{
-			remove(obj.sprite);
+			remove(sprite);
 		}
 	}
 

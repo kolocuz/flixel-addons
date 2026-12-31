@@ -251,8 +251,6 @@ class FlxTilemapExt extends FlxTilemap
 
 						matrixToUse.scale(scaleX, scaleY);
 						matrixToUse.translate(drawX, drawY);
-						camera.drawPixels(frame, matrixToUse, colorTransform, blend);
-
 						drawItem.addQuad(frame, matrixToUse, colorTransform);
 					}
 				}

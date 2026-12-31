@@ -62,7 +62,7 @@ class FlxRayCastTilemap extends FlxTilemap
 
 		if (Result == null)
 		{
-			Result = FlxPoint.get();
+			Result = new FlxPoint();
 		}
 
 		if (Direction == null || (Direction.x == 0 && Direction.y == 0))

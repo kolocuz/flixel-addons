@@ -112,13 +112,16 @@ class TiledObject
 			gid64 &= ~(FLIPPED_HORIZONTALLY_FLAG | FLIPPED_VERTICALLY_FLAG);
 			gid = gid64.low;
 
-			for (set in layer.map.tilesets)
+			if (layer != null && layer.map != null)
 			{
-				shared = set.getPropertiesByGid(gid);
-
-				if (shared != null)
+				for (set in layer.map.tilesets)
 				{
-					break;
+					shared = set.getPropertiesByGid(gid);
+
+					if (shared != null)
+					{
+						break;
+					}
 				}
 			}
 			// If there is a gid it means that it's a tile object added from the Map Editor

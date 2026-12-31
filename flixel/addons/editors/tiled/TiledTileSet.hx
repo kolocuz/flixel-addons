@@ -88,21 +88,37 @@ class TiledTileSet
 			else
 			{
 				// several images
-				node = source.node.tile;
+				node = source.hasNode.tile ? source.node.tile : null;
 				imageSource = "";
 
 				// read tiles images
 				tileImagesSources = new Array<TiledImageTile>();
 
-				for (node in source.nodes.tile)
+				if (node != null)
 				{
-					if (!node.has.id)
+					for (node in source.nodes.tile)
 					{
-						continue;
-					}
+						if (!node.has.id)
+						{
+							continue;
+						}
 
-					var id:Int = Std.parseInt(node.att.id);
-					tileImagesSources[id] = new TiledImageTile(node);
+						var id:Int = Std.parseInt(node.att.id);
+						tileImagesSources[id] = new TiledImageTile(node);
+					}
+				}
+			}
+
+			if (node == null)
+				throw "TMX tileset misses source image or tiles";
+
+			if (tileImagesSources != null)
+			{
+				numTiles = 0;
+				for (tile in tileImagesSources)
+				{
+					if (tile != null)
+						numTiles++;
 				}
 			}
 
@@ -190,7 +206,7 @@ class TiledTileSet
 				}
 			}
 
-			if (tileWidth > 0 && tileHeight > 0)
+			if (tileWidth > 0 && tileHeight > 0 && imgWidth > 0 && imgHeight > 0)
 			{
 				numRows = Std.int(imgHeight / tileHeight);
 				numCols = Std.int(imgWidth / tileWidth);
@@ -251,7 +267,7 @@ class TiledTileSet
 	public inline function getRect(ID:Int):Rectangle
 	{
 		// TODO: consider spacing & margin
-		return new Rectangle((ID % numCols) * tileWidth, (ID / numCols) * tileHeight);
+		return new Rectangle((ID % numCols) * tileWidth, Std.int(ID / numCols) * tileHeight, tileWidth, tileHeight);
 	}
 }
 

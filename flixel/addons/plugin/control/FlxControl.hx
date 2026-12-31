@@ -40,6 +40,15 @@ class FlxControl extends FlxBasic
 	{
 		var result:FlxControlHandler;
 
+		if (Player == 1 && player1 != null)
+			remove(player1);
+		else if (Player == 2 && player2 != null)
+			remove(player2);
+		else if (Player == 3 && player3 != null)
+			remove(player3);
+		else if (Player == 4 && player4 != null)
+			remove(player4);
+
 		if (Player == 1)
 		{
 			player1 = new FlxControlHandler(Sprite, MovementType, StoppingType, UpdateFacing, EnableArrowKeys);
@@ -82,13 +91,19 @@ class FlxControl extends FlxBasic
 	 */
 	public static function remove(ControlHandler:FlxControlHandler):Bool
 	{
-		if (_members.exists(ControlHandler))
-		{
-			_members.remove(ControlHandler);
-			return true;
-		}
+		if (ControlHandler == null || !_members.exists(ControlHandler))
+			return false;
 
-		return false;
+		_members.remove(ControlHandler);
+		if (player1 == ControlHandler)
+			player1 = null;
+		if (player2 == ControlHandler)
+			player2 = null;
+		if (player3 == ControlHandler)
+			player3 = null;
+		if (player4 == ControlHandler)
+			player4 = null;
+		return true;
 	}
 
 	/**
@@ -97,10 +112,15 @@ class FlxControl extends FlxBasic
 	 */
 	public static function clear():Void
 	{
-		for (handler in _members)
+		var handlers = [for (handler in _members.keys()) handler];
+		for (handler in handlers)
 		{
-			_members.remove(handler);
+			remove(handler);
 		}
+		player1 = null;
+		player2 = null;
+		player3 = null;
+		player4 = null;
 	}
 
 	/**
@@ -113,7 +133,9 @@ class FlxControl extends FlxBasic
 	{
 		if (ControlHandler != null)
 		{
-			_members.get(ControlHandler).enabled = true;
+			var handler = _members.get(ControlHandler);
+			if (handler != null)
+				handler.enabled = true;
 		}
 		else
 		{
@@ -134,7 +156,9 @@ class FlxControl extends FlxBasic
 	{
 		if (ControlHandler != null)
 		{
-			_members.get(ControlHandler).enabled = false;
+			var handler = _members.get(ControlHandler);
+			if (handler != null)
+				handler.enabled = false;
 		}
 		else
 		{

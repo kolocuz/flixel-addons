@@ -25,6 +25,8 @@ class FlxNapeSpace extends FlxBasic
 {
 	public static var space:Space;
 
+	static var _initialized:Bool = false;
+
 	/**
 	 * The number of iterations used by nape in resolving errors in the velocities of objects.
 	 * This is together with collision detection the most expensive phase of a simulation update,
@@ -64,16 +66,20 @@ class FlxNapeSpace extends FlxBasic
 	 */
 	public static function init():Void
 	{
-		#if (flixel < version("5.6.0"))
-		FlxG.plugins.add(new FlxNapeSpace());
-		#else
-		FlxG.plugins.addPlugin(new FlxNapeSpace());
-		#end
+		if (!_initialized)
+		{
+			#if (flixel < version("5.6.0"))
+			FlxG.plugins.add(new FlxNapeSpace());
+			#else
+			FlxG.plugins.addPlugin(new FlxNapeSpace());
+			#end
+
+			FlxG.signals.preStateSwitch.add(onStateSwitch);
+			_initialized = true;
+		}
 
 		if (space == null)
 			space = new Space(new Vec2());
-
-		FlxG.signals.preStateSwitch.add(onStateSwitch);
 
 		#if FLX_DEBUG
 		// Add a button to toggle Nape debug shapes to the debugger
@@ -109,13 +115,13 @@ class FlxNapeSpace extends FlxBasic
 		var walls:Body = new Body(BodyType.STATIC);
 
 		// Left wall
-		walls.shapes.add(new Polygon(Polygon.rect(minX - thickness, minY, thickness, maxY + Math.abs(minY))));
+		walls.shapes.add(new Polygon(Polygon.rect(minX - thickness, minY, thickness, maxY - minY)));
 		// Right wall
-		walls.shapes.add(new Polygon(Polygon.rect(maxX, minY, thickness, maxY + Math.abs(minY))));
+		walls.shapes.add(new Polygon(Polygon.rect(maxX, minY, thickness, maxY - minY)));
 		// Upper wall
-		walls.shapes.add(new Polygon(Polygon.rect(minX, minY - thickness, maxX + Math.abs(minX), thickness)));
+		walls.shapes.add(new Polygon(Polygon.rect(minX, minY - thickness, maxX - minX, thickness)));
 		// Bottom wall
-		walls.shapes.add(new Polygon(Polygon.rect(minX, maxY, maxX + Math.abs(minX), thickness)));
+		walls.shapes.add(new Polygon(Polygon.rect(minX, maxY, maxX - minX, thickness)));
 
 		walls.space = space;
 		walls.setShapeMaterials(material);

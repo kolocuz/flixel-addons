@@ -80,6 +80,7 @@ class TiledTileLayer extends TiledLayer
 	function base64ToByteArray(data:String):ByteArray
 	{
 		var output:ByteArray = new ByteArray();
+		data = ~/[ \t\r\n]+/g.replace(data, "");
 
 		// initialize lookup table
 		var lookup:Array<Int> = new Array<Int>();

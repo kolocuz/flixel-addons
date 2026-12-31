@@ -276,7 +276,7 @@ class FlxSlider extends #if (flixel < version("5.7.0")) FlxSpriteGroup #else Flx
 		#else
 		final cam = this.camera;
 		#end
-		final mousePosition = FlxG.mouse.getViewPosition(cam);
+		final mousePosition = FlxG.mouse.getWorldPosition(cam);
 		
 		if (FlxMath.pointInFlxRect(mousePosition.x, mousePosition.y, _bounds))
 		{
@@ -462,10 +462,14 @@ class FlxSlider extends #if (flixel < version("5.7.0")) FlxSpriteGroup #else Flx
 	{
 		var pos:Float = (handle.x - x - offset.x) / (_width - handle.width);
 
-		// Relative position can't be bigger than 1
+		// Relative position has to stay between 0 and 1
 		if (pos > 1)
 		{
 			pos = 1;
+		}
+		else if (pos < 0)
+		{
+			pos = 0;
 		}
 
 		return pos;

@@ -91,7 +91,22 @@ class FlxKongregate
 
 		hasLoaded = false;
 
-		FlxG.stage.removeChild(_apiLoader);
+		if (_apiLoader != null)
+		{
+			var info = _apiLoader.contentLoaderInfo;
+			if (info != null)
+			{
+				info.removeEventListener(Event.COMPLETE, apiLoadComplete);
+				info.removeEventListener(IOErrorEvent.IO_ERROR, apiLoadError);
+			}
+
+			if (_apiLoader.parent != null)
+				_apiLoader.parent.removeChild(_apiLoader);
+
+			_apiLoader = null;
+		}
+
+		_loadCallback = null;
 	}
 
 	static function apiLoadComplete(E:Event):Void

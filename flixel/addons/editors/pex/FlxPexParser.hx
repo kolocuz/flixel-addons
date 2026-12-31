@@ -48,6 +48,9 @@ class FlxPexParser
 		// Need to extract the particle graphic information
 		var particle:FlxParticle = new FlxParticle();
 		particle.loadGraphic(particleGraphic);
+		var particleWidth:Int = particle.frameWidth;
+		var particleHeight:Int = particle.frameHeight;
+		particle.destroy();
 
 		var emitterType = Std.parseInt(config.node.emitterType.att.value);
 		if (emitterType != PexEmitterType.GRAVITY)
@@ -90,10 +93,10 @@ class FlxPexParser
 
 		emitter.angle.set(rotationStart.min, rotationStart.max, rotationEnd.min, rotationEnd.max);
 
-		emitter.scale.start.min.set(startSize.min / particle.frameWidth * scale, startSize.min / particle.frameHeight * scale);
-		emitter.scale.start.max.set(startSize.max / particle.frameWidth * scale, startSize.max / particle.frameHeight * scale);
-		emitter.scale.end.min.set(finishSize.min / particle.frameWidth * scale, finishSize.min / particle.frameHeight * scale);
-		emitter.scale.end.max.set(finishSize.max / particle.frameWidth * scale, finishSize.max / particle.frameHeight * scale);
+		emitter.scale.start.min.set(startSize.min / particleWidth * scale, startSize.min / particleHeight * scale);
+		emitter.scale.start.max.set(startSize.max / particleWidth * scale, startSize.max / particleHeight * scale);
+		emitter.scale.end.min.set(finishSize.min / particleWidth * scale, finishSize.min / particleHeight * scale);
+		emitter.scale.end.max.set(finishSize.max / particleWidth * scale, finishSize.max / particleHeight * scale);
 
 		emitter.alpha.set(startColors.minColor.alphaFloat, startColors.maxColor.alphaFloat, finishColors.minColor.alphaFloat,
 			finishColors.maxColor.alphaFloat);

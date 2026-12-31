@@ -4,6 +4,7 @@ import openfl.display.Loader;
 import openfl.display.BitmapData;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
+import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLRequest;
 import openfl.net.URLRequestMethod;
@@ -116,6 +117,9 @@ class FlxGameJolt
 	 */
 	static var _callBack:Dynamic;
 
+	static var _requestQueue:Array<{url:String, callback:Dynamic}> = [];
+	static var _requestActive:Bool = false;
+
 	/**
 	 * Internal storage for this game's ID.
 	 */
@@ -214,7 +218,8 @@ class FlxGameJolt
 			}
 			else
 			{
-				Callback(false);
+				if (Callback != null)
+					Callback(false);
 			}
 		}
 	}
@@ -240,7 +245,7 @@ class FlxGameJolt
 		{
 			tempURL += "&username=" + UserName;
 		}
-		else if (UserIDs != null && UserIDs != [])
+		else if (UserIDs != null && UserIDs.length > 0)
 		{
 			tempURL += "&user_id=";
 
@@ -271,7 +276,8 @@ class FlxGameJolt
 	{
 		if (!gameInit || (_userName != null && _userToken != null))
 		{
-			Callback(false);
+			if (Callback != null)
+				Callback(false);
 			return;
 		}
 
@@ -315,9 +321,9 @@ class FlxGameJolt
 		// Only send initialization request to GameJolt if user name and token were found or passed.
 		if (_userName != null && _userToken != null)
 		{
-			_idURL = URL_GAME_ID + _gameID + URL_USER_NAME + _userName + URL_USER_TOKEN + _userToken;
+			_idURL = URL_USER_NAME + _userName + URL_USER_TOKEN + _userToken;
 			_verifyAuth = true;
-			sendLoaderRequest(URL_API + "users/auth/" + RETURN_TYPE + _idURL, Callback);
+			sendLoaderRequest(URL_API + "users/auth/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL, Callback);
 		}
 		else
 		{
@@ -338,7 +344,7 @@ class FlxGameJolt
 		if (!authenticated)
 			return;
 
-		sendLoaderRequest(URL_API + "sessions/open/" + RETURN_TYPE + _idURL, Callback);
+		sendLoaderRequest(URL_API + "sessions/open/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL, Callback);
 	}
 
 	/**
@@ -353,7 +359,7 @@ class FlxGameJolt
 		if (!authenticated)
 			return;
 
-		var tempURL = URL_API + "sessions/ping/" + RETURN_TYPE + _idURL + "&active=";
+		var tempURL = URL_API + "sessions/ping/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL + "&active=";
 
 		if (Active)
 		{
@@ -378,7 +384,7 @@ class FlxGameJolt
 		if (!authenticated)
 			return;
 
-		sendLoaderRequest(URL_API + "sessions/close/" + RETURN_TYPE + _idURL, Callback);
+		sendLoaderRequest(URL_API + "sessions/close/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL, Callback);
 	}
 
 	/**
@@ -393,7 +399,7 @@ class FlxGameJolt
 		if (!authenticated)
 			return;
 
-		var tempURL:String = URL_API + "trophies/" + RETURN_TYPE + _idURL;
+		var tempURL:String = URL_API + "trophies/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL;
 
 		switch (DataType)
 		{
@@ -422,7 +428,7 @@ class FlxGameJolt
 		if (!authenticated)
 			return;
 
-		sendLoaderRequest(URL_API + "trophies/add-achieved/" + RETURN_TYPE + _idURL + "&trophy_id=" + TrophyID, Callback);
+		sendLoaderRequest(URL_API + "trophies/add-achieved/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL + "&trophy_id=" + TrophyID, Callback);
 	}
 
 	/**
@@ -493,8 +499,15 @@ class FlxGameJolt
 
 		// If AllowGuest is true
 
-		if (AllowGuest && GuestName != null && GuestName != "")
+		if (AllowGuest)
 		{
+			if (GuestName == null || GuestName == "")
+			{
+				#if debug
+				FlxG.log.error("FlxGameJolt: GuestName is required when AllowGuest is true and the user is not authenticated.");
+				#end
+				return;
+			}
 			tempURL += "&guest=" + GuestName;
 		}
 		else
@@ -549,7 +562,7 @@ class FlxGameJolt
 
 		if (User)
 		{
-			tempURL += _idURL;
+			tempURL += URL_GAME_ID + _gameID + _idURL;
 		}
 		else
 		{
@@ -581,7 +594,7 @@ class FlxGameJolt
 
 		if (User)
 		{
-			tempURL += _idURL;
+			tempURL += URL_GAME_ID + _gameID + _idURL;
 		}
 		else
 		{
@@ -614,7 +627,7 @@ class FlxGameJolt
 
 		if (User)
 		{
-			tempURL += _idURL;
+			tempURL += URL_GAME_ID + _gameID + _idURL;
 		}
 		else
 		{
@@ -644,7 +657,7 @@ class FlxGameJolt
 
 		if (User)
 		{
-			tempURL += _idURL;
+			tempURL += URL_GAME_ID + _gameID + _idURL;
 		}
 		else
 		{
@@ -673,7 +686,7 @@ class FlxGameJolt
 
 		if (User)
 		{
-			tempURL += _idURL;
+			tempURL += URL_GAME_ID + _gameID + _idURL;
 		}
 		else
 		{
@@ -691,21 +704,59 @@ class FlxGameJolt
 	 */
 	static function sendLoaderRequest(URLString:String, ?Callback:Dynamic):Void
 	{
-		var request:URLRequest = new URLRequest(URLString + "&signature=" + encryptURL(URLString));
+		_requestQueue.push({url: URLString, callback: Callback});
+		if (!_requestActive)
+			loadNextRequest();
+	}
+
+	static function loadNextRequest():Void
+	{
+		if (_requestQueue.length == 0)
+		{
+			_requestActive = false;
+			return;
+		}
+
+		var queued = _requestQueue.shift();
+		_requestActive = true;
+		_callBack = queued.callback;
+
+		var request:URLRequest = new URLRequest(queued.url + "&signature=" + encryptURL(queued.url));
 		request.method = URLRequestMethod.POST;
 
-		_callBack = Callback;
-
 		if (_loader == null)
+		{
 			_loader = new URLLoader();
+			_loader.addEventListener(Event.COMPLETE, parseData);
+			_loader.addEventListener(IOErrorEvent.IO_ERROR, loaderError);
+			_loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, loaderError);
+		}
 
 		#if debug
 		if (verbose)
 			FlxG.log.add("FlxGameJolt: Contacting " + request.url);
 		#end
 
-		_loader.addEventListener(Event.COMPLETE, parseData);
 		_loader.load(request);
+	}
+
+	static function finishRequest():Void
+	{
+		_verifyAuth = false;
+		_getImage = false;
+		_callBack = null;
+		_requestActive = false;
+		loadNextRequest();
+	}
+
+	static function loaderError(e:Event):Void
+	{
+		#if debug
+		FlxG.log.warn("FlxGameJolt: Request failed: " + e);
+		#end
+		if (_callBack != null)
+			_callBack(null);
+		finishRequest();
 	}
 
 	/**
@@ -718,13 +769,16 @@ class FlxGameJolt
 	 */
 	static function parseData(e:Event):Void
 	{
-		_loader.removeEventListener(Event.COMPLETE, parseData);
+		returnMap.clear();
 
 		if (Std.string((cast e.currentTarget).data) == "")
 		{
 			#if debug
 			FlxG.log.warn("FlxGameJolt received no data back. This is probably because one of the values it was passed is wrong.");
 			#end
+			if (_callBack != null)
+				_callBack(_verifyAuth ? false : null);
+			finishRequest();
 			return;
 		}
 
@@ -756,14 +810,16 @@ class FlxGameJolt
 			return;
 		}
 
-		if (_callBack != null && !_verifyAuth)
-		{
-			_callBack(returnMap);
-		}
-		else if (_verifyAuth)
+		if (_verifyAuth)
 		{
 			verifyAuthentication(returnMap);
 		}
+		else if (_callBack != null)
+		{
+			_callBack(returnMap);
+		}
+
+		finishRequest();
 	}
 
 	/**
@@ -781,6 +837,7 @@ class FlxGameJolt
 		{
 			_userName = null;
 			_userToken = null;
+			_initialized = false;
 		}
 
 		_verifyAuth = false;
@@ -802,9 +859,9 @@ class FlxGameJolt
 		_userName = UserName;
 		_userToken = UserToken;
 
-		_idURL = URL_GAME_ID + _gameID + URL_USER_NAME + _userName + URL_USER_TOKEN + _userToken;
+		_idURL = URL_USER_NAME + _userName + URL_USER_TOKEN + _userToken;
 		_verifyAuth = true;
-		sendLoaderRequest(URL_API + "users/auth/" + RETURN_TYPE + _idURL, Callback);
+		sendLoaderRequest(URL_API + "users/auth/" + RETURN_TYPE + URL_GAME_ID + _gameID + _idURL, Callback);
 	}
 
 	/**
@@ -816,8 +873,11 @@ class FlxGameJolt
 	 */
 	public static function fetchTrophyImage(ID:Int, ?Callback:BitmapData->Void):Void
 	{
-		if (!gameInit)
+		if (!gameInit || !authenticated)
+		{
+			_getImage = false;
 			return;
+		}
 		_getImage = true;
 		fetchTrophy(ID, Callback);
 	}
@@ -831,8 +891,11 @@ class FlxGameJolt
 	 */
 	public static function fetchAvatarImage(?Callback:BitmapData->Void):Void
 	{
-		if (!gameInit)
+		if (!gameInit || !authenticated || _userName == null || _userName == "")
+		{
+			_getImage = false;
 			return;
+		}
 		_getImage = true;
 		fetchUser(0, _userName, null, Callback);
 	}
@@ -861,6 +924,9 @@ class FlxGameJolt
 			#if debug
 			FlxG.log.warn("FlxGameJolt: Failed to load image");
 			#end
+			if (_callBack != null)
+				_callBack(null);
+			finishRequest();
 		}
 	}
 
@@ -872,7 +938,7 @@ class FlxGameJolt
 		if (_callBack != null)
 			_callBack((cast e.currentTarget).content.bitmapData);
 
-		_getImage = false;
+		finishRequest();
 	}
 
 	/**
@@ -962,7 +1028,8 @@ class FlxGameJolt
 		for (arg in Sys.args())
 		{
 			var argArray = arg.split("=");
-			argmap.set(argArray[0], argArray[1]);
+			if (argArray.length > 1)
+				argmap.set(argArray[0], argArray[1]);
 		}
 
 		if (argmap.exists("gjapi_username") && argmap.exists("gjapi_token"))
