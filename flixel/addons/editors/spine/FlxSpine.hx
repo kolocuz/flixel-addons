@@ -58,7 +58,7 @@ class FlxSpine extends FlxSprite
 	 */
 	public static function readSkeletonData(AtlasName:String, AnimationName:String, DataPath:String, Scale:Float = 1):SkeletonData
 	{
-		if (DataPath.lastIndexOf("/") < 0)
+		if (DataPath.length == 0 || DataPath.charAt(DataPath.length - 1) != "/")
 			DataPath += "/"; // append / at the end of the folder path
 		var spineAtlas:Atlas = new Atlas(Assets.getText(DataPath + AtlasName + ".atlas"), new FlixelTextureLoader(DataPath));
 		var json:SkeletonJson = new SkeletonJson(new AtlasAttachmentLoader(spineAtlas));
@@ -155,6 +155,16 @@ class FlxSpine extends FlxSprite
 	{
 		collider = FlxDestroyUtil.destroy(collider);
 
+		if (_regionWrappers != null)
+		{
+			for (wrapper in _regionWrappers)
+			{
+				if (wrapper != null)
+					wrapper.destroy();
+			}
+			_regionWrappers.clear();
+		}
+
 		skeletonData = null;
 		skeleton = null;
 		state = null;
@@ -230,7 +240,7 @@ class FlxSpine extends FlxSprite
 					{
 						var atlasRegion:AtlasRegion = cast region.rendererObject;
 						var graphic:FlxGraphic = cast atlasRegion.page.rendererObject;
-						wrapper = new FlxStrip(0, 0, graphic);
+						wrapper = new FlxSpineStrip(0, 0, graphic);
 						_regionWrappers[region] = wrapper;
 					}
 
@@ -255,7 +265,7 @@ class FlxSpine extends FlxSprite
 					{
 						var atlasRegion:AtlasRegion = cast mesh.rendererObject;
 						var graphic:FlxGraphic = cast atlasRegion.page.rendererObject;
-						wrapper = new FlxStrip(0, 0, graphic);
+						wrapper = new FlxSpineStrip(0, 0, graphic);
 						mesh.rendererObject = wrapper;
 					}
 
@@ -276,8 +286,13 @@ class FlxSpine extends FlxSprite
 						wrapper.vertices[i] = worldVertices[i];
 					}
 
-					wrapper.indices = Vector.ofArray(triangles);
-					wrapper.uvtData = Vector.ofArray(uvtData);
+					if ((wrapper is FlxSpineStrip))
+						cast(wrapper, FlxSpineStrip).updateMesh(triangles, uvtData);
+					else
+					{
+						wrapper.indices = Vector.ofArray(triangles);
+						wrapper.uvtData = Vector.ofArray(uvtData);
+					}
 
 					wrapperColor = FlxColor.fromRGBFloat(skeleton.r * slot.r * r * color.redFloat, skeleton.g * slot.g * g * color.greenFloat,
 						skeleton.b * slot.b * b * color.blueFloat, 1);
@@ -361,6 +376,7 @@ class FlxSpine extends FlxSprite
 				wrapper.x = bone.worldX + _matrix.tx;
 				wrapper.y = bone.worldY + _matrix.ty;
 
+				wrapper._cameras = _cameras;
 				wrapper.antialiasing = antialiasing;
 				wrapper.visible = true;
 				wrapper.draw();
@@ -614,5 +630,34 @@ class FlxSpineCollider extends FlxObject
 		}
 
 		return value;
+	}
+}
+
+private class FlxSpineStrip extends FlxStrip
+{
+	public var _cachedTriangles:Array<Int>;
+	public var _cachedUvtData:Array<Float>;
+	public var _cachedIndices:Vector<Int>;
+	public var _cachedUvtVector:Vector<Float>;
+
+	public function new(X:Float, Y:Float, graphic:FlxGraphic)
+	{
+		super(X, Y, graphic);
+	}
+
+	public function updateMesh(triangles:Array<Int>, uvtData:Array<Float>):Void
+	{
+		if (_cachedTriangles != triangles)
+		{
+			_cachedTriangles = triangles;
+			_cachedIndices = Vector.ofArray(triangles);
+			indices = _cachedIndices;
+		}
+		if (_cachedUvtData != uvtData)
+		{
+			_cachedUvtData = uvtData;
+			_cachedUvtVector = Vector.ofArray(uvtData);
+			this.uvtData = _cachedUvtVector;
+		}
 	}
 }

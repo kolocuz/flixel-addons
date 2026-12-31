@@ -20,6 +20,7 @@ import flixel.math.FlxRect;
 import flixel.math.FlxVelocity;
 import flixel.sound.FlxSound;
 import flixel.tile.FlxTilemap;
+import flixel.util.FlxDestroyUtil;
 import flixel.util.helpers.FlxBounds;
 import flixel.util.helpers.FlxRange;
 
@@ -205,9 +206,14 @@ class FlxTypedWeapon<TBullet:FlxBullet>
 			return false;
 		}
 
-		// Clear any velocity that may have been previously set from the pool
-		currentBullet.velocity.x = 0; // TODO is this really necessary?
+		// Clear any movement that may have been previously set from the pool
+		currentBullet.velocity.x = 0;
 		currentBullet.velocity.y = 0;
+		currentBullet.acceleration.x = 0;
+		currentBullet.acceleration.y = 0;
+		currentBullet.angularVelocity = 0;
+		currentBullet.angularAcceleration = 0;
+		currentBullet.angle = 0;
 
 		switch (fireFrom)
 		{
@@ -496,6 +502,22 @@ class FlxTypedWeapon<TBullet:FlxBullet>
 		{
 			bullet.angle = angleOffset + FlxAngle.asDegrees(radians);
 		}
+	}
+
+	public function destroy():Void
+	{
+		if (bounds != null)
+			bounds = FlxDestroyUtil.put(bounds);
+		if (group != null)
+			group = FlxDestroyUtil.destroy(group);
+
+		currentBullet = null;
+		parent = null;
+		bulletFactory = null;
+		onPreFireCallback = null;
+		onPostFireCallback = null;
+		onPreFireSound = null;
+		onPostFireSound = null;
 	}
 
 	inline function set_fireFrom(v:FlxWeaponFireFrom):FlxWeaponFireFrom

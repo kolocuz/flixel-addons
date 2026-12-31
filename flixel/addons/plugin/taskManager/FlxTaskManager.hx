@@ -41,6 +41,8 @@ class FlxTaskManager extends FlxBasic
 	 * Used to calculate the current pause between tasks
 	 */
 	var _delay:Float = 0;
+	var _elapsed:Float = 0;
+	var _wasEmpty:Bool = true;
 
 	public function new(Cycle:Bool = false, ?OnComplete:Void->Void)
 	{
@@ -121,6 +123,7 @@ class FlxTaskManager extends FlxBasic
 		_taskList = FlxDestroyUtil.destroy(_taskList);
 		_delay = 0;
 		length = 0;
+		_wasEmpty = true;
 	}
 
 	/**
@@ -145,8 +148,10 @@ class FlxTaskManager extends FlxBasic
 	 */
 	override public function update(elapsed:Float):Void
 	{
+		_elapsed = elapsed;
 		if (_taskList != null)
 		{
+			_wasEmpty = false;
 			var result:Bool = _taskList.func();
 
 			if (_taskList.instant || result)
@@ -154,8 +159,9 @@ class FlxTaskManager extends FlxBasic
 				nextTask(_taskList.ignoreCycle);
 			}
 		}
-		else
+		else if (!_wasEmpty)
 		{
+			_wasEmpty = true;
 			if (onComplete != null)
 			{
 				onComplete();
@@ -171,9 +177,9 @@ class FlxTaskManager extends FlxBasic
 	 */
 	function taskPause(Delay:Float):Bool
 	{
-		_delay += Delay;
+		_delay += _elapsed;
 
-		if (_delay > Delay)
+		if (_delay >= Delay)
 		{
 			_delay = 0;
 			return true;
@@ -226,6 +232,7 @@ class FlxTaskManager extends FlxBasic
 
 		if (_taskList == null)
 		{
+			_taskList = Task;
 			return Task;
 		}
 

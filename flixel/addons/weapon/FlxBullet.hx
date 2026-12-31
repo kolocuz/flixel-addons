@@ -40,7 +40,7 @@ class FlxBullet extends FlxSprite
 			}
 		}
 
-		if (!FlxMath.pointInFlxRect(Math.floor(x), Math.floor(y), bounds))
+		if (bounds != null && !FlxMath.pointInFlxRect(Math.floor(x), Math.floor(y), bounds))
 		{
 			kill();
 		}

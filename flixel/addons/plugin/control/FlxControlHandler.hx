@@ -4,6 +4,7 @@ package flixel.addons.plugin.control;
 import openfl.geom.Rectangle;
 import flixel.FlxG;
 import flixel.FlxSprite;
+import flixel.math.FlxAngle;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
 import flixel.math.FlxVelocity;
@@ -710,9 +711,9 @@ class FlxControlHandler
 				_entity.acceleration.y = _downMoveSpeed;
 			}
 
-			if (_bounds != null && _entity.y > _bounds.bottom)
+			if (_bounds != null && _entity.y > _bounds.bottom - _entity.height)
 			{
-				_entity.y = _bounds.bottom;
+				_entity.y = _bounds.bottom - _entity.height;
 			}
 		}
 
@@ -774,13 +775,33 @@ class FlxControlHandler
 				_entity.acceleration.x = _rightMoveSpeed;
 			}
 
-			if (_bounds != null && _entity.x > _bounds.right)
+			if (_bounds != null && _entity.x > _bounds.right - _entity.width)
 			{
-				_entity.x = _bounds.right;
+				_entity.x = _bounds.right - _entity.width;
 			}
 		}
 
 		return move;
+	}
+
+	function enforceAngleLimits():Void
+	{
+		if (!_enforceAngleLimits)
+			return;
+
+		var currentAngle:Float = FlxAngle.wrapAngle(_entity.angle);
+		if (currentAngle < _minAngle)
+		{
+			_entity.angle = _minAngle;
+			_entity.angularVelocity = 0;
+			_entity.angularAcceleration = 0;
+		}
+		else if (currentAngle > _maxAngle)
+		{
+			_entity.angle = _maxAngle;
+			_entity.angularVelocity = 0;
+			_entity.angularAcceleration = 0;
+		}
 	}
 
 	function moveAntiClockwise():Bool
@@ -800,11 +821,7 @@ class FlxControlHandler
 				_entity.angularAcceleration = _antiClockwiseRotationSpeed;
 			}
 
-			// TODO - Not quite there yet given the way Flixel can rotate to any valid int angle!
-			if (_enforceAngleLimits)
-			{
-				// entity.angle = FlxAngle.angleLimit(entity.angle, minAngle, maxAngle);
-			}
+			enforceAngleLimits();
 		}
 
 		return move;
@@ -827,11 +844,7 @@ class FlxControlHandler
 				_entity.angularAcceleration = _clockwiseRotationSpeed;
 			}
 
-			// TODO - Not quite there yet given the way Flixel can rotate to any valid int angle!
-			if (_enforceAngleLimits)
-			{
-				// entity.angle = FlxAngle.angleLimit(entity.angle, minAngle, maxAngle);
-			}
+			enforceAngleLimits();
 		}
 
 		return move;
@@ -1054,8 +1067,7 @@ class FlxControlHandler
 		{
 			if (_movement == MOVEMENT_INSTANT)
 			{
-				_entity.velocity.x = 0;
-				_entity.velocity.y = 0;
+				// Let drag decelerate the velocity.
 			}
 			else if (_movement == MOVEMENT_ACCELERATES)
 			{

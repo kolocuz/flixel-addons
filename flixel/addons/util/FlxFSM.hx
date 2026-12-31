@@ -153,8 +153,27 @@ class FlxFSM<T> implements IFlxDestroyable
 	 */
 	public function destroy():Void
 	{
+		var currentState = state;
 		owner = null;
 		state = null;
+		FlxDestroyUtil.destroy(currentState);
+
+		if (pools != null)
+		{
+			for (pool in pools)
+			{
+				if (pool == null)
+					continue;
+				var count = pool.length;
+				var states = pool.clear();
+				for (i in 0...count)
+				{
+					if (states[i] != null)
+						FlxDestroyUtil.destroy(states[i]);
+				}
+			}
+		}
+
 		stack = null;
 		name = null;
 		transitions = null;
@@ -352,6 +371,8 @@ class FlxFSMStack<T> extends FlxFSMStackSignal implements IFlxDestroyable
 		{
 			_alteredStack = _stack.copy();
 		}
+		if (_alteredStack.length == 0)
+			return null;
 		var FSM = _alteredStack.pop();
 		lock(FSM.name); // FSM isn't updated during the remainder the loop current
 		FlxDestroyUtil.destroy(FSM);

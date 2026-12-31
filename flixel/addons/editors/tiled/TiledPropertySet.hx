@@ -40,7 +40,7 @@ class TiledPropertySet
 	{
 		for (prop in Source.nodes.property)
 		{
-			keys.set(prop.att.name, prop.att.value);
+			keys.set(prop.att.name, prop.has.value ? prop.att.value : prop.innerData);
 		}
 	}
 }
